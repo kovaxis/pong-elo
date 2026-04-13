@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <script>
+            let cooldown = 1
+            const listen = () => {
+                let sse = new EventSource('/api/ranking')
+                sse.onerror = (e) => {
+                    console.error(`failed to connect to ranking sse endpoint, reopening in ${cooldown}s`)
+                    sse.close()
+                    setTimeout(() => {
+                        cooldown = Math.min(10, cooldown * 1.5)
+                        listen()
+                    }, cooldown * 1000)
+                }
+                sse.onopen = () => {
+                    cooldown = 1
+                    console.log('sse connection opened')
+                }
+                sse.onmessage = (e) => {
+                    const data = JSON.parse(e.data)
+                    console.log('received players data:', data)
+                    const el = document.getElementById('ranking-output')
+                    el.innerHTML = ''
+                    data.ranking.forEach((player, i) => {
+                        const sub = document.createElement('tr')
+                        sub.innerHTML = `<td style="text-align: right;">${i+1}.</td><td>${player.name.toUpperCase()}</td><td style="text-align: right;">${Math.round(player.elo)}</td>`
+                        el.appendChild(sub)
+                    });
+                }
+            }
+            const autoscroll = () => {
+                let disabledtill = 0
+                let idx = 0
+                setInterval(() => {
+                    if (performance.now() < disabledtill) return
+                    const el = document.getElementById('ranking-output')
+                    const n = el.childNodes.length
+                    idx = Math.min(idx, n - 1)
+                    const sub = el.childNodes[idx]
+                    if (!sub) { idx = 0; return }
+                    sub.scrollIntoView({ behavior: 'smooth', block: 'end' })
+                    if (idx === n - 1) idx = 0
+                    else idx = Math.min(idx + 5, n - 1)
+                }, 5000)
+                const disableon = (evname) => {
+                    window.addEventListener(evname, (ev) => {
+                        idx = 0
+                        disabledtill = performance.now() + 10000
+                    })
+                }
+                disableon('mousemove')
+                disableon('scroll')
+                disableon('touchstart')
+                disableon('keydown')
+            }
+            const onload = () => {
+                listen()
+                autoscroll()
+            }
+            window.addEventListener('load', onload)
+        </script>
+    </head>
+    <body style="display: flex; flex-direction: column; align-items: center; background-color: #d8e6e7; font-family: monospace;">
+        <h1 style="font-size: 7dvh;">Ping Pong Ranking</h1>
+        <table id="ranking-output" style="border-spacing: 5dvw 1dvh; font-size: 4dvh;"></table>
+    </body>
+</html>

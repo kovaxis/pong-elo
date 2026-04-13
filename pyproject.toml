@@ -1,0 +1,19 @@
+[project]
+name = "pongelo"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.135.3",
+    "pydantic-settings>=2.13.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.10",
+    "ty>=0.0.29",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "ANN"]
